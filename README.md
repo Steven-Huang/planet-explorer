@@ -4,6 +4,36 @@
 
 **[在线体验 / Live demo](https://planet.social-life.top/)**
 
+## 游戏截图 / Screenshots
+
+以下为最终版游戏在浏览器中的实际渲染画面；手机截图使用移动端尺寸模拟。点击图片可查看原图。
+
+![太阳系 3D 星图](docs/screenshots/01-solar-system.jpg)
+
+| 🌌 公转演示 / Solar orbits | 🌍 地球乐园 / Earth explorer |
+| :---: | :---: |
+| ![太阳系公转演示](docs/screenshots/02-orbit-demo.jpg) | ![地球地图和动物观察点](docs/screenshots/03-earth-explorer.jpg) |
+
+### 陆地探索 / Land habitats
+
+| 大熊猫 · 竹林 | 长颈鹿 · 草原 |
+| :---: | :---: |
+| ![竹林中进食的大熊猫](docs/screenshots/04-panda.jpg) | ![草原上的长颈鹿](docs/screenshots/05-giraffe.jpg) |
+
+### 海洋探索 / Ocean habitats
+
+| 小丑鱼 · 珊瑚礁 | 中华白海豚 · 水下 | 蝠鲼 · 水下 |
+| :---: | :---: | :---: |
+| ![珊瑚礁中的小丑鱼](docs/screenshots/06-clownfish.jpg) | ![水下的中华白海豚](docs/screenshots/07-dolphin.jpg) | ![海床上游动的蝠鲼](docs/screenshots/08-manta-ray.jpg) |
+
+### 手机体验 / Mobile exploration
+
+<p align="center">
+  <img src="docs/screenshots/09-mobile-solar.jpg" alt="手机太阳系星图" width="30%" />
+  <img src="docs/screenshots/10-mobile-animal.jpg" alt="手机动物近景" width="30%" />
+  <img src="docs/screenshots/11-mobile-quiz.jpg" alt="手机互动问答" width="30%" />
+</p>
+
 ## 功能 / Features
 
 - 太阳系三维星图、可暂停或变速的公转演示、行星科普卡片。
