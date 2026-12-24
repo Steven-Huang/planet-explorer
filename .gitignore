@@ -1,0 +1,23 @@
+# Install/build artifacts
+node_modules/
+index.html
+单峰驼预览.html
+test-output/
+coverage/
+.DS_Store
+# Secrets and local configuration — never publish
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+.npmrc
+.wrangler/
+.wrangler.toml
+.dev.vars
+.dev.vars.*
+secrets/
+credentials/
