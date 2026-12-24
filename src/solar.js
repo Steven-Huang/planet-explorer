@@ -265,9 +265,15 @@ export async function solar(open){
  const plane=group(scene)
  const {paths,belt,pointSize}=makePaths(plane)
  const loader=new T.TextureLoader()
+ const skyImage = new Image()
+ skyImage.src = galaxy
+ const fullUrls=[p0,p1,p2,p3,p4,p5,p6,p7,p8,moonUrl]
+ // The web atlas uses 768px overview textures. Planet detail upgrades to original-resolution textures on demand.
+ const previewUrls=typeof __WEB_SOLAR_PREVIEWS__!=='undefined'?__WEB_SOLAR_PREVIEWS__:null
  const [textures,height]=await Promise.all([
-  Promise.all([p0,p1,p2,p3,p4,p5,p6,p7,p8,moonUrl].map(url=>loader.loadAsync(url))),
-  loader.loadAsync(moonHeight)
+  Promise.all((previewUrls||fullUrls).map(url=>loader.loadAsync(url))),
+  previewUrls?Promise.resolve(null):loader.loadAsync(moonHeight),
+  skyImage.decode().catch(()=>{})
  ])
  const bodies=textures.map((map,i)=>{
    map.colorSpace=T.SRGBColorSpace
@@ -285,6 +291,19 @@ export async function solar(open){
    $('#planetLabels').append(label)
    return {...b,label,i,center:new T.Vector3(),size:0}
  })
+ const detailLoads=new Map()
+ function upgradeDetail(id){
+   if(!previewUrls||id<0||detailLoads.has(id))return
+   const task=Promise.all([loader.loadAsync(fullUrls[id]),id===9?loader.loadAsync(moonHeight):Promise.resolve(null)]).then(([map,bump])=>{
+     map.colorSpace=T.SRGBColorSpace
+     const mat=bodies[id].body.material
+     const previous=mat.uniforms?.albedo?.value||mat.map
+     if(mat.uniforms?.albedo)mat.uniforms.albedo.value=map
+     else{mat.map=map; if(bump)mat.bumpMap=bump; mat.needsUpdate=true}
+     previous?.dispose()
+   }).catch(()=>detailLoads.delete(id)) // Keep the overview texture if a detail request fails; retry on next view.
+   detailLoads.set(id,task)
+ }
  scene.add(new T.AmbientLight(0xc3d3ff,.53))
  const light=new T.DirectionalLight(0xfff6e5,4.8)
  light.position.set(-.82,.41,.62)
@@ -497,6 +516,7 @@ export async function solar(open){
   get mode(){return mode},
   select(m,id=-1){
    mode=m;focus=id;paused=false
+   if(mode==='focus')upgradeDetail(id)
    focusArea=null;focusFit=0;focusFitId=-1
    layout();reset();updateFocusArea()
    bodies[9].body.rotation.set(0,-pi/2,0)

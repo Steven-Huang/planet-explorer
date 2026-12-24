@@ -9,6 +9,8 @@ try{
  const p=await ctx.newPage();const errors=[],requests=[]
  p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});p.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
  await p.addInitScript(()=>{
+   // Isolate quiz feedback from the default-on soundtrack; the web release test verifies the new default.
+   if(localStorage.oceanMusicPreferenceV2===null)localStorage.oceanMusicPreferenceV2='off'
    window.oscStarts=[];window.mediaStarts=[];window.buffers=0
    const ac=AudioContext.prototype,co=ac.createOscillator,cb=ac.createBufferSource,play=HTMLMediaElement.prototype.play
    ac.createOscillator=function(){

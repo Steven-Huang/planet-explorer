@@ -1768,3 +1768,25 @@ dialog::backdrop{background:#092c477f;backdrop-filter:blur(3px)}
 .space:not(.orbiting) .planetLabel span{display:none}
 #toolbox #music::after {content:attr(aria-label);font-size:12px;font-weight:750}
 #toolbox #sound[aria-pressed=true],#toolbox #music[aria-pressed=true]{background:#bdeee0;border-color:#a3dcca}
+
+/* Mobile game controls should not open browser-native long-press menus. */
+html, body, body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+input, textarea, [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+body[data-online] #splash.online-loading {
+  z-index: 10000;
+  pointer-events: auto;
+  opacity: 1;
+  text-align: center;
+  padding: 24px;
+  box-sizing: border-box;
+  touch-action: none;
+}

@@ -5,7 +5,10 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --serve",
-    "test": "node tests/release-smoke.mjs"
+    "test": "node tests/release-smoke.mjs",
+    "optimize:web": "python3 scripts/optimize-assets.py",
+    "build:web": "node build-web.mjs",
+    "test:web": "node tests/online-release.mjs"
   },
   "dependencies": {
     "lucide": "0.468.0",

@@ -21,3 +21,6 @@ coverage/
 .dev.vars.*
 secrets/
 credentials/
+
+optimized/
+web-build/

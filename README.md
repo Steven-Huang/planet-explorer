@@ -54,6 +54,22 @@ npm run dev
 
 `npm run build` 会生成自包含的 `index.html`，可直接打开或复制到其他电脑离线使用；`npm run dev` 在 `http://127.0.0.1:5173` 提供开发预览。普通话录音已附带，正常构建、运行和测试不需要任何 API 密钥或云账号。
 
+## 线上极速构建 / Optimized web build
+
+在线版与离线单 HTML 版共用游戏源码。线上首屏仅加载太阳系预览纹理；点进星球详情、地球或地貌时才加载相应资源，普通话录音在实际播放时请求。纹理优先 WebP，科学数据与法线贴图保留原像素数据；录音为兼容移动浏览器的 40kbps 单声道 MP3。原始素材不被覆盖。
+
+需安装 Python 3、Pillow 和 FFmpeg（含 ffprobe）、Node.js 22+：
+
+```bash
+npm ci
+python3 -m pip install Pillow
+npm run optimize:web
+npm run build:web
+npm run test:web
+```
+
+部署 `web-build/` 目录即可，资源带内容哈希并设置长期缓存，HTML 入口重新验证缓存。`optimized/` 与 `web-build/` 是可重建输出，不提交到 Git。构建不需要云端密钥。手机界面阻止浏览器长按选中文字和原生菜单，同时保持触控与缩放；背景音乐默认打开，在首次真实用户操作后启动，音量和主声音开关保留，主动关闭后的设置随浏览器记忆。
+
 ## 测试 / Tests
 
 ```bash

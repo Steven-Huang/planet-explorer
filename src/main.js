@@ -40,6 +40,28 @@ import { globe } from './globe'
 import { sites, stops, habitats } from './data'
 import atlas from '../assets/sprites.png'
 const $ = (s) => document.querySelector(s)
+const onlineMode = document.body.hasAttribute('data-online')
+let sceneLoading = false
+const allowText = el => el?.closest?.('input,textarea,[contenteditable="true"]')
+// Suppress native long-press selection/callout without cancelling pointer or touch events.
+for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+  document.addEventListener(type, event => {
+    if (!allowText(event.target)) event.preventDefault()
+  }, { passive: false, capture: true })
+}
+function showLoading(message) {
+  const splash = $('#splash')
+  splash.textContent = message
+  splash.style.opacity = '1'
+  splash.classList.add('online-loading')
+  document.body.setAttribute('aria-busy', 'true')
+}
+function hideLoading() {
+  const splash = $('#splash')
+  splash.style.opacity = '0'
+  splash.classList.remove('online-loading')
+  document.body.removeAttribute('aria-busy')
+}
 const icons = () =>
   createIcons({
     icons: {
@@ -151,7 +173,14 @@ function tick(time) {
 }
 async function init() {
   renderer = new T.WebGLRenderer({ canvas: $('#view'), alpha: true, antialias: true })
-  ;[world, system, relief] = await Promise.all([globe(buttons), solar(i=>{if(performance.now()-dragEnd>200)openPlanet(i)}), terrain()])
+  const onPlanet = i => { if (performance.now() - dragEnd > 200) openPlanet(i) }
+  // Web first paint only builds the solar atlas. Terrain and Earth data load on first entry.
+  if (onlineMode) {
+    showLoading('正在点亮星空…')
+    system = await solar(onPlanet)
+  } else {
+    ;[world, system, relief] = await Promise.all([globe(buttons), solar(onPlanet), terrain()])
+  }
   active = system
   addEventListener('resize', resize)
   resize()
@@ -161,10 +190,9 @@ async function init() {
     ? 27 : Number(location.hash.match(/^#animal-(\d+)$/)?.[1])
   const direct = stops.find(stop => stop.id === directId)
   if (direct) {
-    openPlanet(3)
-    enter(direct)
+    if (await openPlanet(3)) enter(direct)
   }
-  $('#splash').style.opacity = 0
+  hideLoading()
 }
 const pointers = new Map()
 const midpoint = () => {
@@ -253,11 +281,13 @@ const modal = $('#modal'),
   under = $('#under')
 let timer,
   sound = true,
-  musicEnabled = false,
+  musicEnabled = true,
   audioCtx,
   volume,duck,musicGain,
   reading = false
-try{sound=localStorage.oceanSoundV1!=='off';musicEnabled=localStorage.oceanMusicV1==='on'}catch{}
+// Version 2 migrates away from v1, which automatically persisted its old default 'off'.
+// After this update, an intentional off setting is preserved. Master mute is unchanged.
+try{sound=localStorage.oceanSoundV1!=='off';musicEnabled=localStorage.oceanMusicPreferenceV2!=='off'}catch{}
 function ensureAudio(){
   if(audioCtx)return audioCtx
   const AudioAPI=window.AudioContext||window.webkitAudioContext
@@ -428,7 +458,7 @@ function speak(tracks, button, done) {
     if (!tracks.length) { hush(); done?.(); return }
     const recording = document.getElementById('voice-' + tracks.shift())
     if (!recording) return fail()
-    player.src = 'data:audio/mpeg;base64,' + recording.textContent
+    player.src = recording.dataset.src || ('data:audio/mpeg;base64,' + recording.textContent)
     player.play().catch(fail)
   }
   player.onended = next
@@ -460,7 +490,7 @@ function updateSoundButtons(){
   m.setAttribute('aria-label',musicEnabled?'关闭背景音乐':'开启背景音乐')
   m.setAttribute('aria-pressed',String(musicEnabled))
   m.innerHTML=icon('music')
-  try{localStorage.oceanSoundV1=sound?'on':'off';localStorage.oceanMusicV1=musicEnabled?'on':'off'}catch{}
+  try{localStorage.oceanSoundV1=sound?'on':'off';localStorage.oceanMusicPreferenceV2=musicEnabled?'on':'off'}catch{}
 }
 updateSoundButtons()
 $('#sound').onclick=()=>{
@@ -830,7 +860,7 @@ $('#back').onclick = () => {
   toast('')
 }
 addEventListener('keydown', (e) => {
-  if (!active || modal.open || e.altKey) return
+  if (!active || sceneLoading || modal.open || e.altKey) return
   if (e.ctrlKey || e.metaKey) {
     if (!['=', '+', '-', '0'].includes(e.key)) return
     e.preventDefault()
@@ -901,6 +931,7 @@ function toSpace(mode = 'atlas', id = -1) {
   icons()
 }
 function up() {
+  if (!active || sceneLoading) return
   if (active === relief) {
     leaveRelief()
     toSpace()
@@ -928,16 +959,25 @@ $('#speed').onclick = () => {
   system.setSpeed(rate)
   $('#speed').textContent = rate + '×'
 }
-function openPlanet(id) {
+async function openPlanet(id) {
+  if (!active || sceneLoading) return false
   if (id !== 3) return focusPlanet(id)
   if (modal.open) modal.close()
   hush()
+  if (!world) {
+    sceneLoading = true
+    showLoading('正在加载地球乐园…')
+    try { world = await globe(buttons) }
+    catch (err) { console.error(err); toast('地球加载失败，请检查网络后再试'); return false }
+    finally { sceneLoading = false; hideLoading() }
+  }
   document.body.classList.remove('space', 'reading', 'orbiting')
   lesson.hidden = true
   setRealm(true)
   world.reset()
   changeScene(world)
   chime([659, 784, 988])
+  return true
 }
 const tour=[0,1,2,3,9,4,5,6,7,8]
 function focusPlanet(i) {
@@ -989,7 +1029,15 @@ $('#guide').onclick = () => {
   modal.querySelectorAll('[data-star]').forEach((b) => (b.onclick = () => focusPlanet(+b.dataset.star)))
 }
 
-$('#terrain').onclick = () => {
+$('#terrain').onclick = async () => {
+  if (!world || sceneLoading) return
+  if (!relief) {
+    sceneLoading = true
+    showLoading('正在加载地貌数据…')
+    try { relief = await terrain() }
+    catch (err) { console.error(err); toast('地貌加载失败，请检查网络后再试'); return }
+    finally { sceneLoading = false; hideLoading() }
+  }
   document.body.classList.add('terrain')
   const geo = $('#geo')
   geo.hidden = false
